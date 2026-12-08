@@ -2,6 +2,15 @@
 
 This document provides operational directives for AI coding assistants (GitHub Copilot, Claude Code, Cursor, etc.) working on dubpixel projects. These rules ensure consistent workflow automation, code quality, and documentation maintenance across all repositories.
 
+> **This is NOT the canonical template.** This is `dpx_new_project`'s own
+> stamped-and-customized copy (generic sections 0-10, plus the `PROJECT:`
+> section below describing this repo specifically). The canonical source of
+> truth for the generic sections is `dpx_readme_template/AGENTS.md`. If
+> you're about to add a directive that should apply to *every* dpx project —
+> not something specific to this script/repo — add it there instead, or it
+> will never sync out and will just look like more drift the next time
+> someone diffs the two.
+
 ---
 
 ## PROJECT: DPX New Project Template
