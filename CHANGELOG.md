@@ -5,6 +5,11 @@ All notable changes to the DPX New Project Creator will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.10.2] - 2026-12-07
+
+### Fixed
+- Removed a stray `### Mid-Session Discoveries` subsection from `AGENTS.md` -- a near-duplicate of the existing mandatory Section 0 (`Mid-Session Issue Triage`), but with `gh issue` commands pointed at `dubpixel/dpx_tc002_frm` (an unrelated hardware repo). An uncommitted `### Flashing / Uploading to Hardware` subsection sitting in the working tree (also tc002_frm-flavored, also never applicable to this repo) was discarded rather than committed. Both pieces of real content now live in `dpx_readme_template`'s canonical `AGENTS.md` instead, where they belong.
+
 ## [v0.10.1] - 2026-11-27
 
 ### Fixed

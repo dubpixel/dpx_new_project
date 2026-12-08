@@ -2,6 +2,15 @@
 
 This document provides operational directives for AI coding assistants (GitHub Copilot, Claude Code, Cursor, etc.) working on dubpixel projects. These rules ensure consistent workflow automation, code quality, and documentation maintenance across all repositories.
 
+> **This is NOT the canonical template.** This is `dpx_new_project`'s own
+> stamped-and-customized copy (generic sections 0-10, plus the `PROJECT:`
+> section below describing this repo specifically). The canonical source of
+> truth for the generic sections is `dpx_readme_template/AGENTS.md`. If
+> you're about to add a directive that should apply to *every* dpx project —
+> not something specific to this script/repo — add it there instead, or it
+> will never sync out and will just look like more drift the next time
+> someone diffs the two.
+
 ---
 
 ## PROJECT: DPX New Project Template
@@ -382,17 +391,6 @@ else
   OUT="myapp-v${VERSION}-${BRANCH_SLUG}.ext"
 fi
 ```
-
-### Mid-Session Discoveries
-
-**Default: log it, don't fix it mid-session.**
-
-- If something broken or wanted comes up, file a GitHub issue and move on
-- Only fix immediately if you explicitly say *"fix this"* or *"fix it now"*
-- Start of session: `gh issue list --repo dubpixel/dpx_tc002_frm`
-- End of session: `gh issue create --repo dubpixel/dpx_tc002_frm --title "..." --body "..."`
-
-The rationale: prevents mid-session context-switching that breaks working code.
 
 ---
 
