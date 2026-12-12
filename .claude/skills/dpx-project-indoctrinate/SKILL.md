@@ -135,6 +135,13 @@ where Step 5's judgment applies).
   If that alternate copy is clearly a stub/placeholder (not real customized
   content), you can skip asking and just note what you're doing.
 
+- **Git workflow lives in `AGENTS.md`, not in this skill.** The template's
+  `AGENTS.md` §1 carries the branching rules and "How big is a PR?": one
+  branch and one PR per major change or issue, small tweaks ride on the
+  feature branch, no stacking unrelated features, `Closes #N` in the PR body.
+  When merging an older project's `AGENTS.md`, keep that paragraph and the
+  "never ask permission to create the PR" line. Don't restate the rules here.
+
 - **Structural merge, not line-append.** For ordinary markdown/text files,
   insert missing template sections at their correct structural position
   relative to existing numbered sections — don't tack them onto the end or
@@ -191,6 +198,11 @@ where Step 5's judgment applies).
   let the user pick, or pick a sensible default yourself and say what you
   picked — don't silently skip these just because they're optional in the
   script.
+
+- **Firmware flash alert (personal, optional)**: nothing to copy. If
+  `~/.claude/scripts/shipping-alert.sh` exists on the user's machine, the
+  project's `AGENTS.md` (§8 "Firmware Flash Alert") tells agents to run it
+  before every flash. Don't stamp the sound file into projects.
 
 - **What counts as "destructive" (gate on asking first)**: overwriting a
   file whose existing content differs from the template, deleting or moving
