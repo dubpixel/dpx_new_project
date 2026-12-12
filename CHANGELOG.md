@@ -5,6 +5,12 @@ All notable changes to the DPX New Project Creator will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.12.0] - 2026-12-12
+
+### Changed
+- New-project mode no longer silently defaults to Hardware (`-H`) when no project type flag is given — it now prompts interactively (the same picker indoctrinate mode already used), since a forgotten flag picking the project type (and therefore the destination directory) on your behalf was exactly the kind of silent wrong-location mistake the v0.11.0 confirm prompt was meant to catch, and defaulting before that confirm step ran defeated the point.
+- The project name is now prefixed with `dpx_` automatically if it's missing, after lowercasing (e.g. `testproject` → `dpx_testproject`). Already-prefixed names are left alone (`dpx_foo` stays `dpx_foo`, no double prefix). Every dpx project is named `dpx_*` anyway — this removes the one typo-prone, purely-repetitive part of typing it out every time.
+
 ## [v0.11.0] - 2026-12-12
 
 ### Added

@@ -32,9 +32,15 @@ Bash-based template generator (`src/dpx_newProject.sh`) that creates standardize
 
 `./src/dpx_newProject.sh <project_name> [flags]`
 
+`<project_name>` is lowercased and gets a `dpx_` prefix added automatically
+if missing (`testproject` → `dpx_testproject`; already-prefixed names are
+left alone). If none of `-H`/`-S`/`-D` is given, the script prompts
+interactively instead of defaulting — a forgotten type flag also picks the
+destination directory, so it's never silently guessed.
+
 | Flag | Description | Default |
 |------|-------------|---------|
-| `-H` | Hardware project — copies `hardware/` + `firmware/` trees, prompts for `platformio.ini` and firmware code templates | Default if neither `-H`, `-S`, nor `-D` given |
+| `-H` | Hardware project — copies `hardware/` + `firmware/` trees, prompts for `platformio.ini` and firmware code templates | Prompted interactively if none of `-H`/`-S`/`-D` given |
 | `-S` | Software project — creates `src/` + `images/`, places project in `_...CODE` (not `_...CIRCUIT_PROJECTS`) | — |
 | `-D` | 3D project — creates `src/STL/` + `images/`, places project in `_.DPX_3d_LIB/DPX_3d/_.3D_PROJECTS/`; no code template prompts | — |
 | `-I` / `--indoctrinate [target_path]` | Indoctrinate mode — stamps current template files into an **existing** project directory instead of creating a new one; `target_path` optional (offers a recent-projects picker if omitted) | — |
