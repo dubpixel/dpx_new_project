@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [v0.10.1] - 2026-11-27
 
 ### Fixed
-- New-project mode created the destination folder using the project name exactly as typed (e.g. `./dpx_newProject.sh MyProject -S` created a folder literally named `MyProject`), inconsistent with the lowercase `dpx_*` naming convention used everywhere else. `replace_readme_strings()` already lowercased the name wherever it appeared inside README content, but never touched the actual folder name. `PROJECT_NAME` is now lowercased immediately after being read from the first positional arg, so every downstream use (destination path, `mkdir`, echoed messages) is consistent.
+- New-project mode created the destination folder using the project name exactly as typed (e.g. `./dpx_newProject.sh MyProject -S` created a folder literally named `MyProject`). The local `_...CIRCUIT_PROJECTS` folder tree has plenty of legacy UPPERCASE names that never got renamed, but the real convention — dubpixel's actual GitHub repos — is overwhelmingly lowercase `dpx_*` already; uppercase ones there are rare outliers. `replace_readme_strings()` already lowercased the name wherever it appeared inside README content, but never touched the actual folder name. `PROJECT_NAME` is now lowercased immediately after being read from the first positional arg, so every downstream use (destination path, `mkdir`, echoed messages) is consistent with that GitHub-wide convention.
 
 ## [v0.10.0] - 2026-11-01
 

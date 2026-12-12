@@ -822,11 +822,17 @@ PICK_README=false
 USE_CODE_DIR=false
 
 # In new project mode, first positional arg is the project name.
-# Lowercase it immediately so the actual folder created on disk matches
-# dpx's naming convention (lowercase, e.g. dpx_buttonode) instead of
-# whatever case the user happened to type -- replace_readme_strings()
-# already lowercases the name wherever it appears inside README content,
-# but that did nothing for the folder name itself until now.
+# Lowercase it immediately so the actual folder created on disk is always
+# lowercase (e.g. dpx_buttonode), regardless of the case the user typed.
+# The local _...CIRCUIT_PROJECTS folder tree is full of legacy UPPERCASE
+# names (DPX_WAGO, DPX_RAYGUN, etc) that never got renamed -- but on GitHub,
+# which is the namespace that actually matters, dubpixel's real repos are
+# overwhelmingly lowercase dpx_* already; the uppercase ones there are rare
+# outliers, not the standard. Lowercasing on creation keeps new projects
+# aligned with that GitHub-wide convention instead of perpetuating the old
+# local-folder drift. replace_readme_strings() already lowercases the name
+# wherever it appears inside README content; that did nothing for the
+# folder name itself until this was added.
 if [ "$INDOCTRINATE_MODE" = false ]; then
     PROJECT_NAME="$(echo "$1" | tr '[:upper:]' '[:lower:]')"
     shift
