@@ -15,6 +15,29 @@
 #
 # ================================================================================
 
+# Prints a summary block then asks for confirmation before anything on disk
+# changes. All flags are parsed and every path is already resolved by the
+# time this runs, so what's printed here is exactly what's about to happen --
+# no destination surprises after the fact. Skippable with -Y/--yes.
+# $1 = summary text (already formatted, newline-separated)
+confirm_or_abort() {
+    local summary="$1"
+    echo "================================================================================"
+    echo "$summary"
+    echo "================================================================================"
+    if [ "$ASSUME_YES" = true ]; then
+        echo "  (-Y/--yes passed, skipping confirmation)"
+        return 0
+    fi
+    printf "Proceed? [y/N]: "
+    local reply
+    read -r reply </dev/tty
+    if [[ ! "$reply" =~ ^[yY]$ ]]; then
+        echo "Aborted. Nothing was created or changed."
+        exit 0
+    fi
+}
+
 # Function to perform string replacement in README.md
 replace_readme_strings() {
     local readme_file="$1"
@@ -790,6 +813,7 @@ if [ "$INDOCTRINATE_MODE" = false ] && [ $# -lt 1 ]; then
     echo "  -V           : Verbose output (optional)"
     echo "  -M 'message' : Sassy tagline for the project (optional)"
     echo "  -T 'text'    : Longer description for the project (optional)"
+    echo "  -Y / --yes   : Skip the confirm-before-create prompt"
     echo ""
     echo "Environment Variables (optional):"
     echo "  DPX_TEMPLATE_DIR: Override template directory location"
@@ -820,6 +844,7 @@ SASSY_TAGLINE=""
 PROJECT_DESCRIPTION=""
 PICK_README=false
 USE_CODE_DIR=false
+ASSUME_YES=false
 
 # In new project mode, first positional arg is the project name.
 # Lowercase it immediately so the actual folder created on disk matches
@@ -860,6 +885,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -V)
             VERBOSE=true
+            shift
+            ;;
+        -Y|--yes)
+            ASSUME_YES=true
             shift
             ;;
         -M)
@@ -1060,14 +1089,16 @@ if [ "$INDOCTRINATE_MODE" = true ]; then
     # Derive project name from target directory basename
     PROJECT_NAME="$(basename "$INDOCTRINATE_TARGET")"
 
-    echo "Indoctrinate mode"
-    echo "  Template dir : $TEMPLATE_DIR"
-    echo "  Target       : $INDOCTRINATE_TARGET"
-    echo "  Project name : $PROJECT_NAME"
-    echo "  Project type : $PROJECT_TYPE"
-    if [ "$FORCE_OVERWRITE" = true ]; then echo "  Force        : ON"; fi
-    if [ "$VERBOSE" = true ]; then echo "  Verbose      : ON"; fi
-    echo ""
+    indoctrinate_summary="Indoctrinate mode
+  Template dir : $TEMPLATE_DIR
+  Target       : $INDOCTRINATE_TARGET
+  Project name : $PROJECT_NAME
+  Project type : $PROJECT_TYPE"
+    if [ "$FORCE_OVERWRITE" = true ]; then indoctrinate_summary="$indoctrinate_summary
+  Force        : ON"; fi
+    if [ "$VERBOSE" = true ]; then indoctrinate_summary="$indoctrinate_summary
+  Verbose      : ON"; fi
+    confirm_or_abort "$indoctrinate_summary"
 
     indoctrinate_project "$INDOCTRINATE_TARGET"
     exit 0
@@ -1215,14 +1246,25 @@ if [ -d "$DEST_DIR" ]; then
     exit 1
 fi
 
+case "$PROJECT_TYPE" in
+    -H) project_type_label="Hardware" ;;
+    -D) project_type_label="3D" ;;
+    *) project_type_label="Software" ;;
+esac
+
+create_summary="Creating new project: $PROJECT_NAME
+  Project type : $project_type_label
+  Location     : $DEST_DIR"
+if [ -n "$SASSY_TAGLINE" ]; then create_summary="$create_summary
+  Tagline      : $SASSY_TAGLINE"; fi
+if [ -n "$PROJECT_DESCRIPTION" ]; then create_summary="$create_summary
+  Description  : $PROJECT_DESCRIPTION"; fi
+if [ "$PICK_README" = true ]; then create_summary="$create_summary
+  README picker: ON"; fi
+confirm_or_abort "$create_summary"
+
 echo "Creating new project: $PROJECT_NAME"
-if [ "$PROJECT_TYPE" = "-H" ]; then
-    echo "Project type: Hardware"
-elif [ "$PROJECT_TYPE" = "-D" ]; then
-    echo "Project type: 3D"
-else
-    echo "Project type: Software"
-fi
+echo "Project type: $project_type_label"
 
 # Step 1: Create destination directory
 echo "Step 1: Creating destination directory..."

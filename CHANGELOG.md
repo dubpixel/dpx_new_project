@@ -5,6 +5,11 @@ All notable changes to the DPX New Project Creator will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.11.0] - 2026-12-12
+
+### Added
+- Both new-project and indoctrinate modes now print a summary of exactly what's about to happen (project name, type, resolved destination path, tagline/description if set) and ask for `y/N` confirmation before touching disk. All flags are parsed and every path is resolved first, so the summary reflects the real outcome rather than a partial guess. Add `-Y`/`--yes` to skip the prompt (useful for scripted/non-interactive runs). Fixes the common failure mode of forgetting a flag (e.g. `-S` vs default `-H`, or `-C`) and discovering the project landed in the wrong directory only after it was already created.
+
 ## [v0.10.1] - 2026-11-27
 
 ### Fixed
