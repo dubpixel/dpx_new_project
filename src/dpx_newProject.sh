@@ -802,8 +802,9 @@ if [ "$INDOCTRINATE_MODE" = false ] && [ $# -lt 1 ]; then
     echo "  New project : $0 <project_name> [-H|-S|-D] [-P] [-C] [-V] [-M 'tagline'] [-T 'desc']"
     echo "  Indoctrinate: $0 -I [target_path] [-H|-S|-D] [--force] [-P] [-V] [-M 'tagline'] [-T 'desc']"
     echo ""
-    echo "  project_name : Name of the new project (required for new project mode)"
-    echo "  -H           : Hardware project (default if omitted in new project mode)"
+    echo "  project_name : Name of the new project (required for new project mode)."
+    echo "                 Lowercased; 'dpx_' prefix added automatically if missing."
+    echo "  -H           : Hardware project (prompted interactively if omitted)"
     echo "  -S           : Software project"
     echo "  -D           : 3D project — creates src/STL/ structure, places in _.DPX_3d_LIB"
     echo "  -I / --indoctrinate : Stamp template files into an existing project"
@@ -855,6 +856,12 @@ ASSUME_YES=false
 if [ "$INDOCTRINATE_MODE" = false ]; then
     PROJECT_NAME="$(echo "$1" | tr '[:upper:]' '[:lower:]')"
     shift
+    # Every dpx project is named dpx_* -- don't make the user type the
+    # prefix every single time just to have it be the same prefix every
+    # single time. Only add it if it's actually missing.
+    if [[ "$PROJECT_NAME" != dpx_* ]]; then
+        PROJECT_NAME="dpx_${PROJECT_NAME}"
+    fi
 fi
 
 # Parse remaining arguments in any order
@@ -920,13 +927,16 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Type resolution — indoctrinate mode prompts if not provided; new project defaults to -H
+# Type resolution — prompt if not provided, in either mode. Silently
+# defaulting to Hardware was the wrong call: a forgotten flag should never
+# decide something this consequential (it picks the destination directory
+# too) on the user's behalf.
 if [ -z "$PROJECT_TYPE" ]; then
     if [ "$INDOCTRINATE_MODE" = true ]; then
         PROJECT_TYPE=$(pick_project_type)
     else
-        PROJECT_TYPE="-H"
-        echo "No project type specified, defaulting to Hardware (-H)"
+        echo "No project type specified (-H/-S/-D)."
+        PROJECT_TYPE=$(pick_project_type)
     fi
 fi
 
