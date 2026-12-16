@@ -81,6 +81,33 @@ needs a real terminal (several prompts read from `/dev/tty`), so the skill
 builds the command and hands it to the user to run rather than executing it
 itself. Human-readable mirror of the same content: https://dubpixel.github.io/dpx_new_project/
 
+### Testing Before Merge (interactive/UX changes)
+
+Any change that touches a `/dev/tty` prompt (the confirm-before-create
+step, the README/images/ibom pickers, indoctrinate's per-file conflict
+prompts) can't be verified by running the script yourself in an agent
+session — there's no real tty here, so a prompt read either fails
+immediately or gets silently skipped, which looks like "it worked" even
+when the prompt never actually fired. That's not good enough signal to ask
+for a merge on.
+
+Before asking the user to merge a PR that changes any interactive
+behavior, give them a ready-to-run command **on the PR's branch**, pointed
+at a scratch/throwaway destination so it can't touch real projects, for
+them to run themselves in a real terminal:
+
+```bash
+git checkout <pr-branch>
+DPX_SOFTWARE_DIR=/tmp/dpx-test-scratch bash src/dpx_newProject.sh testproject -S
+# (swap DPX_SOFTWARE_DIR for DPX_PROJECTS_DIR / DPX_3D_DIR / -I as the change requires)
+```
+
+Per the standing rule on SSH/user-input flows (AGENTS.md §7), open a
+visible terminal for this rather than running it yourself and reporting
+the result — the whole point is for the user to see the actual prompt
+fire, not take your word for it. Only after they confirm the live UX is
+right should the merge happen.
+
 ### Common Operations
 
 **Create new project:** `./src/dpx_newProject.sh` (interactive prompts for type/name/path)
