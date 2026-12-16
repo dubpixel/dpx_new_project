@@ -41,9 +41,20 @@ Bash-based template generator (`src/dpx_newProject.sh`) that creates standardize
 
 `./src/dpx_newProject.sh <project_name> [flags]`
 
+`<project_name>` is lowercased and gets a `dpx_` prefix added automatically
+if missing (`testproject` → `dpx_testproject`; already-prefixed names are
+left alone). If none of `-H`/`-S`/`-D` is given, the script prompts
+interactively instead of defaulting — a forgotten type flag also picks the
+destination directory, so it's never silently guessed.
+
+Before anything is created or stamped (either mode), the script prints a
+summary of exactly what's about to happen — project name, type, resolved
+destination path, tagline/description if set — and asks `y/N` to proceed.
+`-Y`/`--yes` skips that prompt.
+
 | Flag | Description | Default |
 |------|-------------|---------|
-| `-H` | Hardware project — copies `hardware/` + `firmware/` trees, prompts for `platformio.ini` and firmware code templates | Default if neither `-H`, `-S`, nor `-D` given |
+| `-H` | Hardware project — copies `hardware/` + `firmware/` trees, prompts for `platformio.ini` and firmware code templates | Prompted interactively if none of `-H`/`-S`/`-D` given |
 | `-S` | Software project — creates `src/` + `images/`, places project in `_...CODE` (not `_...CIRCUIT_PROJECTS`) | — |
 | `-D` | 3D project — creates `src/STL/` + `images/`, places project in `_.DPX_3d_LIB/DPX_3d/_.3D_PROJECTS/`; no code template prompts | — |
 | `-I` / `--indoctrinate [target_path]` | Indoctrinate mode — stamps current template files into an **existing** project directory instead of creating a new one; `target_path` optional (offers a recent-projects picker if omitted) | — |
@@ -53,6 +64,7 @@ Bash-based template generator (`src/dpx_newProject.sh`) that creates standardize
 | `-V` | Verbose output — shows every file copied and directory created | Off |
 | `-M 'text'` | Sassy tagline — replaces placeholder in README | — |
 | `-T 'text'` | Project description — replaces placeholder in README | — |
+| `-Y` / `--yes` | Skip the confirm-before-create/indoctrinate `y/N` prompt | Off |
 
 **Indoctrinate-mode notes** (see `.claude/skills/dpx-project-indoctrinate/SKILL.md`
 for the full agent-facing version of this):
@@ -83,6 +95,33 @@ destination resolution, and the indoctrinate caveats above. The script
 needs a real terminal (several prompts read from `/dev/tty`), so the skill
 builds the command and hands it to the user to run rather than executing it
 itself. Human-readable mirror of the same content: https://dubpixel.github.io/dpx_new_project/
+
+### Testing Before Merge (interactive/UX changes)
+
+Any change that touches a `/dev/tty` prompt (the confirm-before-create
+step, the README/images/ibom pickers, indoctrinate's per-file conflict
+prompts) can't be verified by running the script yourself in an agent
+session — there's no real tty here, so a prompt read either fails
+immediately or gets silently skipped, which looks like "it worked" even
+when the prompt never actually fired. That's not good enough signal to ask
+for a merge on.
+
+Before asking the user to merge a PR that changes any interactive
+behavior, give them a ready-to-run command **on the PR's branch**, pointed
+at a scratch/throwaway destination so it can't touch real projects, for
+them to run themselves in a real terminal:
+
+```bash
+git checkout <pr-branch>
+DPX_SOFTWARE_DIR=/tmp/dpx-test-scratch bash src/dpx_newProject.sh testproject -S
+# (swap DPX_SOFTWARE_DIR for DPX_PROJECTS_DIR / DPX_3D_DIR / -I as the change requires)
+```
+
+Per the standing rule on SSH/user-input flows (AGENTS.md §7), open a
+visible terminal for this rather than running it yourself and reporting
+the result — the whole point is for the user to see the actual prompt
+fire, not take your word for it. Only after they confirm the live UX is
+right should the merge happen.
 
 ### Common Operations
 

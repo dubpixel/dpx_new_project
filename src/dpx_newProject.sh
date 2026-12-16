@@ -15,6 +15,29 @@
 #
 # ================================================================================
 
+# Prints a summary block then asks for confirmation before anything on disk
+# changes. All flags are parsed and every path is already resolved by the
+# time this runs, so what's printed here is exactly what's about to happen --
+# no destination surprises after the fact. Skippable with -Y/--yes.
+# $1 = summary text (already formatted, newline-separated)
+confirm_or_abort() {
+    local summary="$1"
+    echo "================================================================================"
+    echo "$summary"
+    echo "================================================================================"
+    if [ "$ASSUME_YES" = true ]; then
+        echo "  (-Y/--yes passed, skipping confirmation)"
+        return 0
+    fi
+    printf "Proceed? [y/N]: "
+    local reply
+    read -r reply </dev/tty
+    if [[ ! "$reply" =~ ^[yY]$ ]]; then
+        echo "Aborted. Nothing was created or changed."
+        exit 0
+    fi
+}
+
 # Function to perform string replacement in README.md
 replace_readme_strings() {
     local readme_file="$1"
@@ -779,8 +802,9 @@ if [ "$INDOCTRINATE_MODE" = false ] && [ $# -lt 1 ]; then
     echo "  New project : $0 <project_name> [-H|-S|-D] [-P] [-C] [-V] [-M 'tagline'] [-T 'desc']"
     echo "  Indoctrinate: $0 -I [target_path] [-H|-S|-D] [--force] [-P] [-V] [-M 'tagline'] [-T 'desc']"
     echo ""
-    echo "  project_name : Name of the new project (required for new project mode)"
-    echo "  -H           : Hardware project (default if omitted in new project mode)"
+    echo "  project_name : Name of the new project (required for new project mode)."
+    echo "                 Lowercased; 'dpx_' prefix added automatically if missing."
+    echo "  -H           : Hardware project (prompted interactively if omitted)"
     echo "  -S           : Software project"
     echo "  -D           : 3D project — creates src/STL/ structure, places in _.DPX_3d_LIB"
     echo "  -I / --indoctrinate : Stamp template files into an existing project"
@@ -790,6 +814,7 @@ if [ "$INDOCTRINATE_MODE" = false ] && [ $# -lt 1 ]; then
     echo "  -V           : Verbose output (optional)"
     echo "  -M 'message' : Sassy tagline for the project (optional)"
     echo "  -T 'text'    : Longer description for the project (optional)"
+    echo "  -Y / --yes   : Skip the confirm-before-create prompt"
     echo ""
     echo "Environment Variables (optional):"
     echo "  DPX_TEMPLATE_DIR: Override template directory location"
@@ -820,16 +845,29 @@ SASSY_TAGLINE=""
 PROJECT_DESCRIPTION=""
 PICK_README=false
 USE_CODE_DIR=false
+ASSUME_YES=false
 
 # In new project mode, first positional arg is the project name.
-# Lowercase it immediately so the actual folder created on disk matches
-# dpx's naming convention (lowercase, e.g. dpx_buttonode) instead of
-# whatever case the user happened to type -- replace_readme_strings()
-# already lowercases the name wherever it appears inside README content,
-# but that did nothing for the folder name itself until now.
+# Lowercase it immediately so the actual folder created on disk is always
+# lowercase (e.g. dpx_buttonode), regardless of the case the user typed.
+# The local _...CIRCUIT_PROJECTS folder tree is full of legacy UPPERCASE
+# names (DPX_WAGO, DPX_RAYGUN, etc) that never got renamed -- but on GitHub,
+# which is the namespace that actually matters, dubpixel's real repos are
+# overwhelmingly lowercase dpx_* already; the uppercase ones there are rare
+# outliers, not the standard. Lowercasing on creation keeps new projects
+# aligned with that GitHub-wide convention instead of perpetuating the old
+# local-folder drift. replace_readme_strings() already lowercases the name
+# wherever it appears inside README content; that did nothing for the
+# folder name itself until this was added.
 if [ "$INDOCTRINATE_MODE" = false ]; then
     PROJECT_NAME="$(echo "$1" | tr '[:upper:]' '[:lower:]')"
     shift
+    # Every dpx project is named dpx_* -- don't make the user type the
+    # prefix every single time just to have it be the same prefix every
+    # single time. Only add it if it's actually missing.
+    if [[ "$PROJECT_NAME" != dpx_* ]]; then
+        PROJECT_NAME="dpx_${PROJECT_NAME}"
+    fi
 fi
 
 # Parse remaining arguments in any order
@@ -862,6 +900,10 @@ while [[ $# -gt 0 ]]; do
             VERBOSE=true
             shift
             ;;
+        -Y|--yes)
+            ASSUME_YES=true
+            shift
+            ;;
         -M)
             if [ -z "$2" ] || [[ "$2" == -* ]]; then
                 echo "Error: -M requires a message argument"
@@ -891,13 +933,16 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Type resolution — indoctrinate mode prompts if not provided; new project defaults to -H
+# Type resolution — prompt if not provided, in either mode. Silently
+# defaulting to Hardware was the wrong call: a forgotten flag should never
+# decide something this consequential (it picks the destination directory
+# too) on the user's behalf.
 if [ -z "$PROJECT_TYPE" ]; then
     if [ "$INDOCTRINATE_MODE" = true ]; then
         PROJECT_TYPE=$(pick_project_type)
     else
-        PROJECT_TYPE="-H"
-        echo "No project type specified, defaulting to Hardware (-H)"
+        echo "No project type specified (-H/-S/-D)."
+        PROJECT_TYPE=$(pick_project_type)
     fi
 fi
 
@@ -1060,14 +1105,16 @@ if [ "$INDOCTRINATE_MODE" = true ]; then
     # Derive project name from target directory basename
     PROJECT_NAME="$(basename "$INDOCTRINATE_TARGET")"
 
-    echo "Indoctrinate mode"
-    echo "  Template dir : $TEMPLATE_DIR"
-    echo "  Target       : $INDOCTRINATE_TARGET"
-    echo "  Project name : $PROJECT_NAME"
-    echo "  Project type : $PROJECT_TYPE"
-    if [ "$FORCE_OVERWRITE" = true ]; then echo "  Force        : ON"; fi
-    if [ "$VERBOSE" = true ]; then echo "  Verbose      : ON"; fi
-    echo ""
+    indoctrinate_summary="Indoctrinate mode
+  Template dir : $TEMPLATE_DIR
+  Target       : $INDOCTRINATE_TARGET
+  Project name : $PROJECT_NAME
+  Project type : $PROJECT_TYPE"
+    if [ "$FORCE_OVERWRITE" = true ]; then indoctrinate_summary="$indoctrinate_summary
+  Force        : ON"; fi
+    if [ "$VERBOSE" = true ]; then indoctrinate_summary="$indoctrinate_summary
+  Verbose      : ON"; fi
+    confirm_or_abort "$indoctrinate_summary"
 
     indoctrinate_project "$INDOCTRINATE_TARGET"
     exit 0
@@ -1215,14 +1262,25 @@ if [ -d "$DEST_DIR" ]; then
     exit 1
 fi
 
+case "$PROJECT_TYPE" in
+    -H) project_type_label="Hardware" ;;
+    -D) project_type_label="3D" ;;
+    *) project_type_label="Software" ;;
+esac
+
+create_summary="Creating new project: $PROJECT_NAME
+  Project type : $project_type_label
+  Location     : $DEST_DIR"
+if [ -n "$SASSY_TAGLINE" ]; then create_summary="$create_summary
+  Tagline      : $SASSY_TAGLINE"; fi
+if [ -n "$PROJECT_DESCRIPTION" ]; then create_summary="$create_summary
+  Description  : $PROJECT_DESCRIPTION"; fi
+if [ "$PICK_README" = true ]; then create_summary="$create_summary
+  README picker: ON"; fi
+confirm_or_abort "$create_summary"
+
 echo "Creating new project: $PROJECT_NAME"
-if [ "$PROJECT_TYPE" = "-H" ]; then
-    echo "Project type: Hardware"
-elif [ "$PROJECT_TYPE" = "-D" ]; then
-    echo "Project type: 3D"
-else
-    echo "Project type: Software"
-fi
+echo "Project type: $project_type_label"
 
 # Step 1: Create destination directory
 echo "Step 1: Creating destination directory..."

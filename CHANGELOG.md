@@ -5,15 +5,24 @@ All notable changes to the DPX New Project Creator will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [v0.10.2] - 2026-12-07
+## [v0.12.0] - 2026-12-12
+
+### Changed
+- New-project mode no longer silently defaults to Hardware (`-H`) when no project type flag is given — it now prompts interactively (the same picker indoctrinate mode already used), since a forgotten flag picking the project type (and therefore the destination directory) on your behalf was exactly the kind of silent wrong-location mistake the v0.11.0 confirm prompt was meant to catch, and defaulting before that confirm step ran defeated the point.
+- The project name is now prefixed with `dpx_` automatically if it's missing, after lowercasing (e.g. `testproject` → `dpx_testproject`). Already-prefixed names are left alone (`dpx_foo` stays `dpx_foo`, no double prefix). Every dpx project is named `dpx_*` anyway — this removes the one typo-prone, purely-repetitive part of typing it out every time.
 
 ### Fixed
 - Removed a stray `### Mid-Session Discoveries` subsection from `AGENTS.md` -- a near-duplicate of the existing mandatory Section 0 (`Mid-Session Issue Triage`), but with `gh issue` commands pointed at `dubpixel/dpx_tc002_frm` (an unrelated hardware repo). An uncommitted `### Flashing / Uploading to Hardware` subsection sitting in the working tree (also tc002_frm-flavored, also never applicable to this repo) was discarded rather than committed. Both pieces of real content now live in `dpx_readme_template`'s canonical `AGENTS.md` instead, where they belong.
 
+## [v0.11.0] - 2026-12-12
+
+### Added
+- Both new-project and indoctrinate modes now print a summary of exactly what's about to happen (project name, type, resolved destination path, tagline/description if set) and ask for `y/N` confirmation before touching disk. All flags are parsed and every path is resolved first, so the summary reflects the real outcome rather than a partial guess. Add `-Y`/`--yes` to skip the prompt (useful for scripted/non-interactive runs). Fixes the common failure mode of forgetting a flag (e.g. `-S` vs default `-H`, or `-C`) and discovering the project landed in the wrong directory only after it was already created.
+
 ## [v0.10.1] - 2026-11-27
 
 ### Fixed
-- New-project mode created the destination folder using the project name exactly as typed (e.g. `./dpx_newProject.sh MyProject -S` created a folder literally named `MyProject`), inconsistent with the lowercase `dpx_*` naming convention used everywhere else. `replace_readme_strings()` already lowercased the name wherever it appeared inside README content, but never touched the actual folder name. `PROJECT_NAME` is now lowercased immediately after being read from the first positional arg, so every downstream use (destination path, `mkdir`, echoed messages) is consistent.
+- New-project mode created the destination folder using the project name exactly as typed (e.g. `./dpx_newProject.sh MyProject -S` created a folder literally named `MyProject`). The local `_...CIRCUIT_PROJECTS` folder tree has plenty of legacy UPPERCASE names that never got renamed, but the real convention — dubpixel's actual GitHub repos — is overwhelmingly lowercase `dpx_*` already; uppercase ones there are rare outliers. `replace_readme_strings()` already lowercased the name wherever it appeared inside README content, but never touched the actual folder name. `PROJECT_NAME` is now lowercased immediately after being read from the first positional arg, so every downstream use (destination path, `mkdir`, echoed messages) is consistent with that GitHub-wide convention.
 
 ## [v0.10.0] - 2026-11-01
 
