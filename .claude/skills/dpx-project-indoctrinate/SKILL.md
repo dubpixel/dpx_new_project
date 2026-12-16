@@ -192,6 +192,15 @@ where Step 5's judgment applies).
   picked — don't silently skip these just because they're optional in the
   script.
 
+- **Firmware flash alert (personal, optional)**: nothing to copy. If
+  `~/.claude/scripts/shipping-alert.sh` exists on the user's machine, the
+  project's `AGENTS.md` ("Firmware Flash Alert") tells agents to run it
+  before every flash. It plays chimes, speaks the short project name, then
+  "shipping now". The spoken name lives in
+  `~/.claude/scripts/shipping-names/<folder-name>.txt` (one short line);
+  write that file once for a new project. With no file it speaks an
+  automatic name and prints a hint. Don't stamp the sound file into projects.
+
 - **What counts as "destructive" (gate on asking first)**: overwriting a
   file whose existing content differs from the template, deleting or moving
   any existing file, or applying a default that would replace real
