@@ -38,6 +38,11 @@ left alone). If none of `-H`/`-S`/`-D` is given, the script prompts
 interactively instead of defaulting — a forgotten type flag also picks the
 destination directory, so it's never silently guessed.
 
+Before anything is created or stamped (either mode), the script prints a
+summary of exactly what's about to happen — project name, type, resolved
+destination path, tagline/description if set — and asks `y/N` to proceed.
+`-Y`/`--yes` skips that prompt.
+
 | Flag | Description | Default |
 |------|-------------|---------|
 | `-H` | Hardware project — copies `hardware/` + `firmware/` trees, prompts for `platformio.ini` and firmware code templates | Prompted interactively if none of `-H`/`-S`/`-D` given |
@@ -50,6 +55,7 @@ destination directory, so it's never silently guessed.
 | `-V` | Verbose output — shows every file copied and directory created | Off |
 | `-M 'text'` | Sassy tagline — replaces placeholder in README | — |
 | `-T 'text'` | Project description — replaces placeholder in README | — |
+| `-Y` / `--yes` | Skip the confirm-before-create/indoctrinate `y/N` prompt | Off |
 
 **Indoctrinate-mode notes** (see `.claude/skills/dpx-project-indoctrinate/SKILL.md`
 for the full agent-facing version of this):
