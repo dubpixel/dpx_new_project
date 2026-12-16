@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New-project mode no longer silently defaults to Hardware (`-H`) when no project type flag is given — it now prompts interactively (the same picker indoctrinate mode already used), since a forgotten flag picking the project type (and therefore the destination directory) on your behalf was exactly the kind of silent wrong-location mistake the v0.11.0 confirm prompt was meant to catch, and defaulting before that confirm step ran defeated the point.
 - The project name is now prefixed with `dpx_` automatically if it's missing, after lowercasing (e.g. `testproject` → `dpx_testproject`). Already-prefixed names are left alone (`dpx_foo` stays `dpx_foo`, no double prefix). Every dpx project is named `dpx_*` anyway — this removes the one typo-prone, purely-repetitive part of typing it out every time.
 
+### Fixed
+- Removed a stray `### Mid-Session Discoveries` subsection from `AGENTS.md` -- a near-duplicate of the existing mandatory Section 0 (`Mid-Session Issue Triage`), but with `gh issue` commands pointed at `dubpixel/dpx_tc002_frm` (an unrelated hardware repo). An uncommitted `### Flashing / Uploading to Hardware` subsection sitting in the working tree (also tc002_frm-flavored, also never applicable to this repo) was discarded rather than committed. Both pieces of real content now live in `dpx_readme_template`'s canonical `AGENTS.md` instead, where they belong.
+
 ## [v0.11.0] - 2026-12-12
 
 ### Added
