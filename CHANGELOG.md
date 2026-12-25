@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [v0.12.2] - 2026-12-25
 
+### Added
+- `AGENTS.md`: `Never Choose a License Unprompted` subsection (under Core Principles) and a checklist line, synced from `dpx_readme_template`. Agents must not create, copy, change or delete a LICENSE file unless the owner names the license in the session.
+
 ## [v0.12.1] - 2026-12-16
 
 ### Changed
