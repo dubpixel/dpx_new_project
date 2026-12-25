@@ -530,6 +530,7 @@ indoctrinate_project() {
     # resolution block above for why.
     echo "Step 1: Stamping root files..."
     for f in .gitignore .gitattributes _config.yml dpx_release_note_template.md Gemfile AGENTS.md CLAUDE.md; do
+    is_license_file "$f" && continue  # belt and braces: never copy a license
         if [ -f "$TEMPLATE_DIR/$f" ]; then
             if [ "$f" = "AGENTS.md" ] || [ "$f" = "CLAUDE.md" ]; then
                 RELOCATE_SKIP_ROOT_STAMP=false
@@ -1289,7 +1290,13 @@ if [ "$VERBOSE" = true ]; then
     echo "  Created: $DEST_DIR"
 fi
 
-# Directories that are NEVER copied into new projects (template-internal only)
+# Never copied into new projects:
+#   - directories listed in ALWAYS_EXCLUDE (template-internal only)
+#   - ANY license file, at any depth, in every project type: LICENSE, LICENSE.*,
+#     LICENCE*, COPYING*, UNLICENSE*. The template's own LICENSE covers the
+#     template only; a new project's license is chosen deliberately by its owner.
+#     (is_excluded() only matches whole path prefixes, so a LICENSE.txt needs the
+#     separate basename check in is_license_file().)
 ALWAYS_EXCLUDE=(".git" "readme_templates" "template_inspiration" "code_templates" "ini_files")
 
 # Helper: returns 0 (true) if rel_path starts with any always-excluded entry
@@ -1301,6 +1308,28 @@ is_excluded() {
         fi
     done
     return 1
+}
+
+# Helper: returns 0 (true) if the path's basename is a license file
+is_license_file() {
+    local base
+    base="$(basename "$1")"
+    case "$base" in
+        LICENSE|LICENSE.*|LICENCE*|COPYING*|UNLICENSE*) return 0 ;;
+    esac
+    return 1
+}
+
+# Helper: copy a directory tree like `cp -r src dest`, skipping license files
+copy_tree_no_license() {
+    local src="$1" dest="$2" f rel
+    mkdir -p "$dest"
+    while IFS= read -r f; do
+        is_license_file "$f" && continue
+        rel="${f#$src/}"
+        mkdir -p "$(dirname "$dest/$rel")"
+        cp "$f" "$dest/$rel"
+    done < <(find "$src" -type f)
 }
 
 # Step 2: Copy folder structure and files
@@ -1321,7 +1350,9 @@ if [ "$PROJECT_TYPE" = "-H" ]; then
     mkdir -p "$DEST_DIR/ibom" "$DEST_DIR/images"
     [ "$VERBOSE" = true ] && echo "  Created placeholder dirs: ibom/ images/"
     if [ -d "$TEMPLATE_DIR/images" ]; then
-        cp "$TEMPLATE_DIR/images/"* "$DEST_DIR/images/" 2>/dev/null
+        for img in "$TEMPLATE_DIR/images/"*; do
+            [ -f "$img" ] && ! is_license_file "$img" && cp "$img" "$DEST_DIR/images/"
+        done
         [ "$VERBOSE" = true ] && echo "  Copied template images to images/"
     fi
 
@@ -1329,6 +1360,7 @@ if [ "$PROJECT_TYPE" = "-H" ]; then
     find "$TEMPLATE_DIR" -type f | while IFS= read -r file; do
         rel_path="${file#$TEMPLATE_DIR/}"
         is_excluded "$rel_path" && { [ "$VERBOSE" = true ] && echo "  Skipping excluded file: $rel_path"; continue; }
+        is_license_file "$rel_path" && { [ "$VERBOSE" = true ] && echo "  Skipping license file: $rel_path"; continue; }
         if [[ "$rel_path" == "hardware/"* ]] || [[ "$rel_path" == "firmware/"* ]]; then
             [ "$VERBOSE" = true ] && echo "  Copying file: $rel_path"
             mkdir -p "$(dirname "$DEST_DIR/$rel_path")"
@@ -1378,7 +1410,7 @@ echo "Step 3b: Copying dot-directories..."
 for dotdir in .github .vscode; do
     if [ -d "$TEMPLATE_DIR/$dotdir" ]; then
         [ "$VERBOSE" = true ] && echo "  Copying $dotdir/"
-        cp -r "$TEMPLATE_DIR/$dotdir" "$DEST_DIR/$dotdir"
+        copy_tree_no_license "$TEMPLATE_DIR/$dotdir" "$DEST_DIR/$dotdir"
     else
         [ "$VERBOSE" = true ] && echo "  $dotdir not found in template, skipping"
     fi
@@ -1390,7 +1422,7 @@ echo "Step 3c: Copying Pages theme (_layouts, _sass, assets)..."
 for themedir in _layouts _sass assets; do
     if [ -d "$TEMPLATE_DIR/$themedir" ]; then
         [ "$VERBOSE" = true ] && echo "  Copying $themedir/"
-        cp -r "$TEMPLATE_DIR/$themedir" "$DEST_DIR/$themedir"
+        copy_tree_no_license "$TEMPLATE_DIR/$themedir" "$DEST_DIR/$themedir"
     else
         [ "$VERBOSE" = true ] && echo "  $themedir not found in template, skipping"
     fi
@@ -1466,3 +1498,7 @@ fi
 
 echo ""
 echo "Project setup complete!"
+echo ""
+echo "Note: no license was set for $PROJECT_NAME (the template's LICENSE is never copied)."
+echo "  Pick one deliberately: MIT for software/firmware, CERN-OHL-W v2 for hardware,"
+echo "  CC BY-SA 4.0 for docs/media. License texts: https://spdx.org/licenses/"
