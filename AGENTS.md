@@ -579,7 +579,7 @@ If you create CONTEXT.md for overflow, add a reference in Section 11: "See CONTE
 - Never create, copy, change or delete a LICENSE file, and never edit a license section or badge in README or license fields in `package.json` / `pyproject.toml` / `library.json` / `platformio.ini`, unless the owner has named the license in this session
 - Never copy the template's own `LICENSE.txt` (the Unlicense) into a project. It covers the template repos only
 - If a project has no license, or still has the Unlicense inherited from the template, do not "fix" it. Say so and ask, or file an issue
-- When asked to pick, suggest by type and wait for the answer: MIT for software/firmware, CERN-OHL-W v2 for hardware, CC BY-SA 4.0 for docs/renders/media. License texts are in the template repo's `_..source/licenses/`
+- When asked to pick, suggest by type and wait for the answer: MIT for software/firmware, CERN-OHL-W v2 for hardware, CC BY-SA 4.0 for docs/renders/media. Get the official texts by SPDX id (MIT, CERN-OHL-W-2.0, CC-BY-SA-4.0) from https://spdx.org/licenses/.
 - A public repo with no license file is all-rights-reserved: flag it, do not fill it in
 
 ---
