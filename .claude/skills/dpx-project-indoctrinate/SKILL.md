@@ -71,7 +71,11 @@ Infer from context before asking:
 
 If you genuinely can't tell (e.g. an empty folder, or an indoctrinate target
 with no existing content to infer from), ask the user — don't guess
-silently.
+silently. New-project mode almost always falls into this case (there's
+nothing to infer from yet): don't default to Hardware the way the script
+itself used to — that default was removed in v0.12.0 specifically because
+a forgotten/unstated type also picks the destination directory, so
+guessing wrong is a wrong-location mistake, not just a label mistake.
 
 ## Step 3 — Resolve the template source and the target directory
 
@@ -99,6 +103,42 @@ whatever directory the user named):
 Only ask the user about either path if none of the above obviously resolves
 (e.g. you're not inside a dubpixel project tree).
 
+**New-project mode: lowercase the project name before building the
+destination path.** The local `_...CIRCUIT_PROJECTS` folder tree has plenty
+of legacy UPPERCASE names (`DPX_WAGO`, `DPX_RAYGUN`, etc.) that never got
+renamed — don't take that as license to preserve whatever case the user
+types. dubpixel's actual GitHub repos are overwhelmingly lowercase `dpx_*`
+already; that's the real convention, and the local folder tree's uppercase
+drift is legacy, not the standard. The actual folder on disk must be
+lowercase (e.g. `dpx_buttonode`) regardless of input case (`MyProject`,
+`My_Project`, etc.) — this bit the script itself for a while
+(`dpx_newProject.sh` fixed in v0.10.1) and the same mistake is just as easy
+to make here: lowercasing the name inside `README.md` content is not the
+same fix as lowercasing the destination directory name, and both are
+required. Lowercase once, right after you have the name, and use that
+lowercased value for every downstream path (`DEST_DIR`, `mkdir`, echoed
+messages) — not just the README string replacement.
+
+**Also add the `dpx_` prefix automatically if it's missing** (matching
+`dpx_newProject.sh` v0.12.0): `testproject` → `dpx_testproject`; if it's
+already there (`dpx_foo`), leave it alone — don't double it up. Do this
+after lowercasing, before resolving `DEST_DIR`. Every dpx project is named
+`dpx_*`; don't make the user type the one part of the name that's always
+the same.
+
+**Before writing anything, state the resolved plan and confirm.** The
+script itself (v0.11.0+) prints a summary — project name, type, resolved
+destination path, tagline/description if given — and asks `y/N` before
+`Step 1` touches disk, specifically because forgetting a flag (type, `-C`,
+env var override) used to mean discovering the project landed in the wrong
+place only after it already existed. Match that here: once the name is
+lowercased and the destination path is resolved (Step 3), say exactly what
+you're about to create and where, and get a go-ahead before the first
+`mkdir`/`Write`. This applies to new-project mode; indoctrinate mode's
+target is a directory the user already named, so there's no destination
+ambiguity to confirm, but still say what you're about to stamp into it
+before starting.
+
 ## Step 4 — Build the file plan, then classify each item before touching anything
 
 Read the target's current state for every item below and classify it:
@@ -120,6 +160,7 @@ where Step 5's judgment applies).
 | `ibom/` | n/a — just create the empty dir | Hardware only |
 | `platformio.ini` | pick one from `<template>/ini_files/` | Hardware only |
 | firmware/src code templates | `<template>/code_templates/` → `firmware/src/` (hardware) or `src/` (software) | Offer the available options, don't silently omit |
+| `LICENSE*` | **never copied** | The template's own `LICENSE.txt` (the Unlicense) covers the template repos only. See the license rule in Step 5 |
 
 ## Step 5 — Judgment calls (this is the actual point of this skill)
 
@@ -134,6 +175,13 @@ where Step 5's judgment applies).
   leave it where it is + also stamp root, or skip stamping root entirely.
   If that alternate copy is clearly a stub/placeholder (not real customized
   content), you can skip asking and just note what you're doing.
+
+- **Git workflow lives in `AGENTS.md`, not in this skill.** The template's
+  `AGENTS.md` §1 carries the branching rules and "How big is a PR?": one
+  branch and one PR per major change or issue, small tweaks ride on the
+  feature branch, no stacking unrelated features, `Closes #N` in the PR body.
+  When merging an older project's `AGENTS.md`, keep that paragraph and the
+  "never ask permission to create the PR" line. Don't restate the rules here.
 
 - **Structural merge, not line-append.** For ordinary markdown/text files,
   insert missing template sections at their correct structural position
@@ -201,6 +249,17 @@ where Step 5's judgment applies).
   write that file once for a new project. With no file it speaks an
   automatic name and prints a hint. Don't stamp the sound file into projects.
 
+- **License (never inherit it from the template)**: do not copy or create a
+  `LICENSE*` file from the template, and never write the Unlicense into a
+  project on your own. If the target has no license, ask which one and
+  suggest by type: software/firmware = MIT; hardware = CERN-OHL-W v2, with
+  CC BY-SA 4.0 for docs, renders and images. If the target already has a
+  license, leave it alone, and if that license is the Unlicense, say so in
+  the report and ask whether public domain was really the intent. A public
+  repo with no license file is "all rights reserved", so flag that in the
+  report too.
+  Also make sure the README's license section matches the real license.
+
 - **What counts as "destructive" (gate on asking first)**: overwriting a
   file whose existing content differs from the template, deleting or moving
   any existing file, or applying a default that would replace real
@@ -237,6 +296,7 @@ in Claude Code, or a visible terminal, so the user can see the prompts.
 | `-V` | verbose |
 | `-M 'tagline'` | sassy tagline → replaces the README placeholder |
 | `-T 'text'` | project description → replaces the README placeholder |
+| `-Y` / `--yes` | skip the confirm-before-create/indoctrinate prompt |
 
 Example: `./src/dpx_newProject.sh -I ~/path/to/old_project -H -M 'a sassy tagline' -T 'what this thing does'`
 

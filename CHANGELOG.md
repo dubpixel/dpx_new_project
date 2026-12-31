@@ -5,6 +5,11 @@ All notable changes to the DPX New Project Creator will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.12.3] - 2026-12-31
+
+### Changed
+- `dpx-project-indoctrinate` skill synced from the installed copy: lowercase name and `dpx_` prefix rules, confirm the plan before writing, no silent Hardware default, never copy a license from the template, git workflow stays in `AGENTS.md`, `-Y` flag.
+
 ## [v0.12.2] - 2026-12-25
 
 ### Added
